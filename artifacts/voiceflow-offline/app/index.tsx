@@ -28,7 +28,13 @@ type SpeechRecognitionLike = {
   start: () => void;
   stop: () => void;
   lang?: string;
-  onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+  continuous?: boolean;
+  interimResults?: boolean;
+  maxAlternatives?: number;
+  onresult: ((event: {
+    results: ArrayLike<ArrayLike<{ transcript: string }>>;
+    resultIndex?: number;
+  }) => void) | null;
   onend: (() => void) | null;
   onerror: (() => void) | null;
 };
@@ -71,6 +77,8 @@ export default function VoiceFlowHome() {
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [setupComplete, setSetupComplete] = useState(false);
   const [notice, setNotice] = useState('');
+  const isListeningRef = useRef(false);
+  const restartTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pulse = useRef(new Animated.Value(1)).current;
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const noticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -128,6 +136,8 @@ export default function VoiceFlowHome() {
   const toggleListening = async () => {
     await Haptics.selectionAsync();
     if (isListening) {
+      isListeningRef.current = false;
+      if (restartTimerRef.current) clearTimeout(restartTimerRef.current);
       recognitionRef.current?.stop();
       recognitionRef.current = null;
       setIsListening(false);
@@ -147,40 +157,56 @@ export default function VoiceFlowHome() {
         : undefined;
 
     setIsListening(true);
+    isListeningRef.current = true;
     setStatus('Listening continuously');
     if (!SpeechRecognition) {
       flashNotice('Native Whisper bridge is ready for Android build');
       return;
     }
 
-    const recognition = new SpeechRecognition();
-    recognition.lang = language === 'বাংলা' ? 'bn-IN' : language === 'हिन्दी' ? 'hi-IN' : 'en-IN';
-    recognition.onresult = (event) => {
-      const transcript = Array.from(event.results)
-        .map((result) => result[0]?.transcript ?? '')
-        .join(' ');
-      setText((current) => `${current}${current ? ' ' : ''}${transcript}`.trim());
-    };
-    recognition.onend = () => {
-      if (recognitionRef.current === recognition && isListening) {
-        try {
-          recognition.start();
-        } catch {
-          setStatus('Ready to listen');
+    const beginBrowserSession = () => {
+      if (!isListeningRef.current) return;
+
+      const recognition = new SpeechRecognition();
+      recognition.lang =
+        language === 'বাংলা' ? 'bn-IN' : language === 'हिन्दी' ? 'hi-IN' : 'en-IN';
+      recognition.continuous = true;
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
+      recognition.onresult = (event) => {
+        const startIndex = event.resultIndex ?? 0;
+        const transcript = Array.from(event.results)
+          .slice(startIndex)
+          .map((result) => result[0]?.transcript ?? '')
+          .join(' ')
+          .trim();
+        if (transcript) {
+          setText((current) => `${current}${current ? ' ' : ''}${transcript}`.trim());
+        }
+      };
+      recognition.onend = () => {
+        if (!isListeningRef.current) return;
+        setStatus('Reconnecting microphone…');
+        restartTimerRef.current = setTimeout(() => {
+          if (isListeningRef.current) beginBrowserSession();
+        }, 180);
+      };
+      recognition.onerror = () => {
+        if (!isListeningRef.current) return;
+        setStatus('Reconnecting microphone…');
+      };
+      recognitionRef.current = recognition;
+      try {
+        recognition.start();
+      } catch {
+        recognitionRef.current = null;
+        if (isListeningRef.current) {
+          restartTimerRef.current = setTimeout(beginBrowserSession, 350);
         }
       }
     };
-    recognition.onerror = () => {
-      setStatus('Listening paused');
-      flashNotice('Speech recognition paused — tap the mic to try again');
-    };
-    recognitionRef.current = recognition;
-    try {
-      recognition.start();
-    } catch {
-      setIsListening(false);
-      setStatus('Ready to listen');
-    }
+
+    beginBrowserSession();
   };
 
   const copyText = async () => {

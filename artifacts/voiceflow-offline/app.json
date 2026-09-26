@@ -1,0 +1,28 @@
+{
+  "expo": {
+    "name": "VoiceFlow Offline",
+    "slug": "voiceflow-offline",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/voiceflow-icon.png",
+    "scheme": "voiceflow-offline",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": false
+    },
+    "android": {
+      "permissions": [
+        "RECORD_AUDIO",
+        "SYSTEM_ALERT_WINDOW"
+      ]
+    },
+    "web": {
+      "favicon": "./assets/images/icon.png"
+    },
+    "plugins": ["expo-router"],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    }
+  }
+}

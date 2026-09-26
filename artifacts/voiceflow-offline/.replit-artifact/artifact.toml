@@ -1,0 +1,24 @@
+kind = "mobile"
+previewPath = "/"
+title = "VoiceFlow Offline"
+description = "A privacy-first offline voice typing companion for Bengali, Hindi, and English, with a focused notes workspace, local history, and floating microphone controls."
+version = "1.0.0"
+id = "artifacts/voiceflow-offline"
+router = "expo-domain"
+
+[[services]]
+name = "expo"
+ensurePreviewReachable = "/status"
+paths = [ "/" ]
+localPort = 23291
+
+[services.development]
+run = "pnpm --filter @workspace/voiceflow-offline run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/voiceflow-offline", "run", "build" ]
+run = [ "pnpm", "--filter", "@workspace/voiceflow-offline", "run", "serve" ]
+
+[services.env]
+PORT = "23291"
+BASE_PATH = "/"

@@ -1,6 +1,6 @@
-# [Project name]
+# VoiceFlow Offline
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+VoiceFlow Offline is a privacy-first mobile dictation workspace for Bengali, Hindi, and English voice notes.
 
 ## Run & Operate
 
@@ -22,23 +22,33 @@ _Replace the heading above with the project's name, and this line with one sente
 
 ## Where things live
 
-_Populate as you build — short repo map plus pointers to the source-of-truth file for DB schema, API contracts, theme files, etc._
+- `artifacts/voiceflow-offline/app/index.tsx` — main editor, dictation controls, local history, onboarding, and floating mic interaction.
+- `artifacts/voiceflow-offline/constants/colors.ts` — VoiceFlow light/dark semantic color tokens.
+- `artifacts/voiceflow-offline/app.json` — mobile identity and Android microphone/overlay permissions.
+- `artifacts/voiceflow-offline/assets/images/voiceflow-icon.png` — app icon.
 
 ## Architecture decisions
 
-_Populate as you build — non-obvious choices a reader couldn't infer from the code (3-5 bullets)._
+- First build is frontend-only and persists sessions with AsyncStorage; no API, account, database, or internet permission is needed.
+- Browser preview uses the platform SpeechRecognition API when available; Android’s offline Whisper and AccessibilityService bridge remain native-build hooks rather than mocked cloud behavior.
+- The main screen is intentionally single-surface: editor, language switcher, utilities, continuous mic, and local history all stay within one focused workspace.
 
 ## Product
 
-_Describe the high-level user-facing capabilities of this app once they exist._
+- Bengali, Hindi, and English workspace language switching.
+- Local editor with copy, share, clear, character count, and privacy status.
+- Continuous listening controls, a draggable in-app floating mic, and a platform-aware preview path.
+- Local session history with restore behavior.
+- First-run privacy and permission guidance.
 
 ## User preferences
 
-_Populate as you build — explicit user instructions worth remembering across sessions._
+The product brief prioritizes offline behavior, privacy, and regional-language usability.
 
 ## Gotchas
 
-_Populate as you build — sharp edges, "always run X before Y" rules._
+- Expo Go cannot provide Android’s SYSTEM_ALERT_WINDOW or AccessibilityService implementation; those capabilities require the native Android build layer.
+- Keep transcription offline-first; do not add a hosted speech or LLM fallback without explicit product approval.
 
 ## Pointers
 

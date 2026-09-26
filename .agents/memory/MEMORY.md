@@ -1,0 +1,1 @@
+- [VoiceFlow platform boundary](voiceflow-platform-boundary.md) — keep Android overlay, accessibility typing, and Whisper inference native and offline; Expo preview is only the UI/preview layer.

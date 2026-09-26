@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">VoiceFlow Offline</string>
+    <string name="accessibility_service_description">VoiceFlow uses accessibility only to insert your locally transcribed text into the field you selected. No content leaves this device.</string>
+    <string name="overlay_channel_name">VoiceFlow floating microphone</string>
+</resources>

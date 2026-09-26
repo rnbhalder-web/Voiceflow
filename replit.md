@@ -26,12 +26,14 @@ VoiceFlow Offline is a privacy-first mobile dictation workspace for Bengali, Hin
 - `artifacts/voiceflow-offline/constants/colors.ts` — VoiceFlow light/dark semantic color tokens.
 - `artifacts/voiceflow-offline/app.json` — mobile identity and Android microphone/overlay permissions.
 - `artifacts/voiceflow-offline/assets/images/voiceflow-icon.png` — app icon.
+- `artifacts/voiceflow-offline/native-android/` — standalone Kotlin Android source for the installable APK path.
 
 ## Architecture decisions
 
 - First build is frontend-only and persists sessions with AsyncStorage; no API, account, database, or internet permission is needed.
 - Browser preview uses the platform SpeechRecognition API when available; Android’s offline Whisper and AccessibilityService bridge remain native-build hooks rather than mocked cloud behavior.
 - The main screen is intentionally single-surface: editor, language switcher, utilities, continuous mic, and local history all stay within one focused workspace.
+- Native Android source is kept beside the Expo preview so Android-only services can be built without making the preview depend on unavailable system APIs.
 
 ## Product
 
@@ -48,6 +50,7 @@ The product brief prioritizes offline behavior, privacy, and regional-language u
 ## Gotchas
 
 - Expo Go cannot provide Android’s SYSTEM_ALERT_WINDOW or AccessibilityService implementation; those capabilities require the native Android build layer.
+- The native Android project needs a real quantized `whisper.tflite` asset and an Android SDK/Gradle build environment before an installable APK can be produced.
 - Keep transcription offline-first; do not add a hosted speech or LLM fallback without explicit product approval.
 
 ## Pointers

@@ -119,9 +119,15 @@ class VoiceFlowViewModel(
             },
             onState = { state ->
                 when (state) {
+                    SpeechState.Loading -> {
+                        _status.value = "Loading offline model…"
+                    }
                     SpeechState.Listening -> {
                         _listening.value = true
                         _status.value = "Listening continuously"
+                    }
+                    SpeechState.Processing -> {
+                        _status.value = "Processing locally…"
                     }
                     SpeechState.Stopped -> {
                         _listening.value = false

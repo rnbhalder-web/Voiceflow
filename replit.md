@@ -50,7 +50,7 @@ The product brief prioritizes offline behavior, privacy, and regional-language u
 ## Gotchas
 
 - Expo Go cannot provide Android’s SYSTEM_ALERT_WINDOW or AccessibilityService implementation; those capabilities require the native Android build layer.
-- The native Android project needs a real quantized `whisper.tflite` asset and an Android SDK/Gradle build environment before an installable APK can be produced.
+- The native Android project bundles the multilingual Whisper tiny model and vocabulary assets; an Android SDK/Gradle build environment is still needed before an installable APK can be produced.
 - Keep transcription offline-first; do not add a hosted speech or LLM fallback without explicit product approval.
 
 ## Pointers

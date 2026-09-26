@@ -115,7 +115,11 @@ class VoiceFlowViewModel(
         engine = OfflineSpeechEngine(
             context = context,
             onText = { transcript ->
-                _text.value = "${_text.value} ${transcript}".trim()
+                _text.value = VoicePunctuationNormalizer.append(
+                    current = _text.value,
+                    incoming = transcript,
+                    language = _language.value,
+                )
             },
             onState = { state ->
                 when (state) {
@@ -276,7 +280,7 @@ private fun VoiceFlowScreen(repository: VoiceFlowRepository) {
                 modifier = Modifier.fillMaxWidth(),
                 onClick = {
                     if (Settings.canDrawOverlays(context)) {
-                        FloatingMicService.start(context)
+                        FloatingMicService.start(context, language.tag)
                     } else {
                         context.startActivity(
                             Intent(

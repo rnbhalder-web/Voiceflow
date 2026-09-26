@@ -24,6 +24,7 @@ import com.voiceflow.offline.R
 import com.voiceflow.offline.speech.OfflineSpeechEngine
 import com.voiceflow.offline.speech.SpeechState
 import com.voiceflow.offline.speech.VoiceLanguage
+import com.voiceflow.offline.speech.VoicePunctuationNormalizer
 
 class FloatingMicService : Service() {
     private lateinit var windowManager: WindowManager
@@ -31,6 +32,8 @@ class FloatingMicService : Service() {
     private var params: WindowManager.LayoutParams? = null
     private var engine: OfflineSpeechEngine? = null
     private var listening = false
+    private var selectedLanguage = VoiceLanguage.BENGALI
+    private var transcriptBuffer = ""
     private var lastX = 0f
     private var lastY = 0f
     private var downX = 0f
@@ -60,6 +63,7 @@ class FloatingMicService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        selectedLanguage = VoiceLanguage.fromTag(intent?.getStringExtra(EXTRA_LANGUAGE))
         if (intent?.action == ACTION_STOP) stopSelf()
         return START_NOT_STICKY
     }
@@ -140,13 +144,21 @@ class FloatingMicService : Service() {
             return
         }
         listening = true
+        transcriptBuffer = ""
         engine = OfflineSpeechEngine(
             context = this,
-            onText = { transcript -> TextInsertionController.insert(this, transcript) },
+            onText = { transcript ->
+                transcriptBuffer = VoicePunctuationNormalizer.append(
+                    current = transcriptBuffer,
+                    incoming = transcript,
+                    language = selectedLanguage,
+                )
+                TextInsertionController.insert(this, transcriptBuffer)
+            },
             onState = { state ->
                 if (state is SpeechState.Error) showError(state.message)
             },
-        ).also { it.start(VoiceLanguage.BENGALI) }
+        ).also { it.start(selectedLanguage) }
         scheduleCollapse()
     }
 
@@ -185,6 +197,7 @@ class FloatingMicService : Service() {
     override fun onDestroy() {
         collapseRunnable?.let { bubble?.removeCallbacks(it) }
         engine?.stop()
+        transcriptBuffer = ""
         bubble?.let { windowManager.removeView(it) }
         bubble = null
         super.onDestroy()
@@ -210,12 +223,14 @@ class FloatingMicService : Service() {
         private const val NOTIFICATION_ID = 4201
         const val ACTION_STOP = "com.voiceflow.offline.STOP_OVERLAY"
 
-        fun start(context: android.content.Context) {
+        fun start(context: android.content.Context, languageTag: String) {
             if (!Settings.canDrawOverlays(context)) return
             ContextCompat.startForegroundService(
                 context,
-                Intent(context, FloatingMicService::class.java),
+                Intent(context, FloatingMicService::class.java).putExtra(EXTRA_LANGUAGE, languageTag),
             )
         }
+
+        private const val EXTRA_LANGUAGE = "voiceflow.language"
     }
 }

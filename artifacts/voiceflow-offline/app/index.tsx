@@ -58,6 +58,78 @@ const languageCopy: Record<Language, { title: string; placeholder: string }> = {
   },
 };
 
+function normalizeSpokenPunctuation(value: string, selectedLanguage: Language) {
+  const commands: Array<[string, string]> =
+    selectedLanguage === 'বাংলা'
+      ? [
+          ['নতুন অনুচ্ছেদ', '\n\n'],
+          ['নতুন লাইন', '\n'],
+          ['দাঁড়ি', '।'],
+          ['দাড়ি', '।'],
+          ['পূর্ণচ্ছেদ', '।'],
+          ['প্রশ্নবোধক', '?'],
+          ['বিস্ময়বোধক', '!'],
+          ['বিস্ময়বোধক', '!'],
+          ['কমা', ','],
+          ['কোলন', ':'],
+          ['সেমিকোলন', ';'],
+          ['ড্যাশ', '—'],
+        ]
+      : selectedLanguage === 'हिन्दी'
+        ? [
+            ['नया पैराग्राफ', '\n\n'],
+            ['नई लाइन', '\n'],
+            ['अगली लाइन', '\n'],
+            ['पूर्णविराम', '।'],
+            ['दण्ड', '।'],
+            ['दंड', '।'],
+            ['प्रश्नवाचक चिन्ह', '?'],
+            ['प्रश्नवाचक', '?'],
+            ['विस्मयादिबोधक', '!'],
+            ['अल्पविराम', ','],
+            ['कोलन', ':'],
+            ['सेमीकोलन', ';'],
+            ['डैश', '—'],
+          ]
+        : [
+            ['new paragraph', '\n\n'],
+            ['new line', '\n'],
+            ['full stop', '.'],
+            ['period', '.'],
+            ['question mark', '?'],
+            ['exclamation mark', '!'],
+            ['comma', ','],
+            ['colon', ':'],
+            ['semicolon', ';'],
+            ['dash', '—'],
+          ];
+
+  let normalized = value.trim();
+  [...commands]
+    .sort((a, b) => b[0].length - a[0].length)
+    .forEach(([phrase, symbol]) => {
+      normalized = normalized.replace(
+        new RegExp(`(?<!\\S)${phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?=\\s|$|[,.!?;:।])`, 'gi'),
+        symbol,
+      );
+    });
+
+  return normalized
+    .replace(/[ \t]+([,.!?;:।])/g, '$1')
+    .replace(/([,.!?;:।])(?=\S)/g, '$1 ')
+    .replace(/[ \t]{2,}/g, ' ')
+    .replace(/ *\n */g, '\n')
+    .trim();
+}
+
+function appendVoiceTranscript(current: string, incoming: string, selectedLanguage: Language) {
+  const next = normalizeSpokenPunctuation(incoming, selectedLanguage);
+  if (!next) return current;
+  if (!current.trim()) return next;
+  if (/^[,.!?;:।)\u201d\u2019\n]/.test(next)) return `${current.trimEnd()}${next}`;
+  return `${current.trimEnd()} ${next}`;
+}
+
 function formatTime(iso: string) {
   return new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).format(
     new Date(iso),
@@ -181,7 +253,7 @@ export default function VoiceFlowHome() {
           .join(' ')
           .trim();
         if (transcript) {
-          setText((current) => `${current}${current ? ' ' : ''}${transcript}`.trim());
+          setText((current) => appendVoiceTranscript(current, transcript, language));
         }
       };
       recognition.onend = () => {

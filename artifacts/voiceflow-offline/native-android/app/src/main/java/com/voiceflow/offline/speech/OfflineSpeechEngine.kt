@@ -14,6 +14,13 @@ enum class VoiceLanguage(val tag: String, val label: String) {
     BENGALI("bn-IN", "বাংলা"),
     HINDI("hi-IN", "हिन्दी"),
     ENGLISH("en-IN", "English"),
+
+    ;
+
+    companion object {
+        fun fromTag(tag: String?): VoiceLanguage =
+            entries.firstOrNull { it.tag == tag } ?: BENGALI
+    }
 }
 
 sealed interface SpeechState {
@@ -48,7 +55,7 @@ class OfflineSpeechEngine(
 
         whisper = WhisperOfflineRecognizer(
             context = appContext,
-            onText = onText,
+            onText = { text -> onText(VoicePunctuationNormalizer.normalize(text, language)) },
             onState = onState,
             onUnavailable = {
                 mainHandler.post {
@@ -74,7 +81,7 @@ class OfflineSpeechEngine(
         nativeFallback = NativeSpeechRecognizer(
             context = appContext,
             language = language,
-            onText = onText,
+            onText = { text -> onText(VoicePunctuationNormalizer.normalize(text, language)) },
             onState = onState,
         ).also { it.start() }
     }
